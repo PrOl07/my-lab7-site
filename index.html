@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Анімаційний об'єкт — Практикум</title>
+<style>
+  :root{
+    --work-w: 80vw;
+    --work-h: 80vh;
+  }
+  body{ margin:0; padding:0; font-family: Arial, sans-serif; background:#f0f0f0; }
+
+  .page-table{ max-width: 1000px; margin: 16px auto; background:#fff; border-collapse:collapse; width:95%; }
+  .header{ background:#a9c9f4; padding:15px; }
+  .nav{ background:#a9c9f4; padding:8px 15px; }
+  .left{ width:220px; background:#d6e8d2; vertical-align:top; padding:10px; }
+  .main{ padding:10px; vertical-align:top; }
+  .right{ width:220px; padding:10px; vertical-align:top; }
+  .block-4{ background:#d6e8d2; padding:10px; margin-bottom:10px; }
+  .block-5{ background:#f6d9c5; padding:10px; }
+
+  /* WORK overlay (прихований за замовчуванням) */
+  .work {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%,-50%);
+    width: var(--work-w);
+    height: var(--work-h);
+    z-index: 9999;
+    display: none; /* з'являється при Play */
+    box-sizing: border-box;
+    background: rgba(255,255,255,0.96);
+    border: 1px dashed #333;
+    padding: 10px;
+  }
+
+  .controls {
+    box-sizing:border-box;
+    width: calc(100% - 20px);
+    height: 100%;
+    display:flex;
+    gap:10px;
+  }
+
+  
+  .anim {
+    box-sizing: border-box;
+    border: 5px solid #2a6cff; /* синя рамка 5px */
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 10px; /* притиснута до низу work (враховуючи padding) */
+    background-image: url("data:image/svg+xml;utf8,<?xml version='1.0' encoding='utf-8' standalone='no'?><svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><rect width='32' height='32' fill='%23ffffff'/><circle cx='4' cy='4' r='2' fill='%23eeeeee'/><circle cx='28' cy='28' r='2' fill='%23eeeeee' opacity='0.6'/></svg>");
+    background-repeat: repeat;
+    overflow: hidden;
+  }
+
+  .controls-area {
+    flex: 1 1 30%;
+    padding: 10px;
+    display:flex;
+    flex-direction:column;
+    justify-content:flex-start;
+    gap:8px;
+  }
+
+  .anim-area {
+    flex: 1 1 70%;
+    position: relative; /* для абсолютного позиціонування кругів всередині */
+  }
+
+  /* Кнопки */
+  .btn { padding:8px 12px; border:1px solid #888; background:#fff; cursor:pointer; display:inline-block; }
+  .btn:active { transform: translateY(1px); }
+
+  /* Кружечки */
+  .dot {
+    width: 20px; height: 20px; border-radius: 50%;
+    position: absolute;
+    box-sizing: border-box;
+    border: 1px solid rgba(0,0,0,0.2);
+  }
+  .dot.red { background: red; }
+  .dot.green { background: green; }
+
+  /* Таблиці виводу логів під кнопкою play (в блоці "3") */
+  .log-tables { margin-top:10px; display:flex; gap:12px; }
+  .log-tables table{ border-collapse:collapse; width:48%; background:#fff; }
+  .log-tables th, .log-tables td{ border:1px solid #ddd; padding:6px; font-size:13px; }
+  .log-tables th{ background:#f7f7f7; text-align:left; }
+
+  /* Повідомлення списком */
+  .messages { max-height:240px; overflow:auto; background:#fff; padding:6px; border:1px solid #ddd; }
+
+  /* адаптив */
+  @media (max-width:900px){
+    .left, .right{ display:none; }
+    .main{ width:100%; }
+    .work { width: 95vw; height: 85vh; }
+  }
+</style>
+</head>
+<body>
+
+<table role="presentation" class="page-table">
+  <tr><td class="header" colspan="3"><h1>Мій сайт</h1><h3>Code Your Future, One Line at a Time</h3></td></tr>
+  <tr><td class="nav" colspan="3">
+ 
+    <a href="#">Головна</a> <a href="#">Grid Page</a> <a href="#">Сторінка 3</a> <a href="#">Сторінка 4</a> <a href="#">Сторінка 5</a>
+  </td></tr>
+
+  <tr class="content">
+    <td class="left">
+      <h2>Геть рутину</h2>
+      <p>Програмування відкриває шлях до автоматизації.</p>
+
+  
+      <div id="block3" style="margin-top:12px;">
+        <button id="playBtn" class="btn">Play (вiдкрити work)</button>
+        <div id="tablesContainer" style="margin-top:8px;"></div>
+      </div>
+    </td>
+
+    <td class="main">
+      <h2>Трохи про програмування</h2>
+      <p>...Текст сторінки...</p>
+   
+    </td>
+
+    <td class="right">
+      <div class="block-4">
+        <h3>Алгоритм всьому голова</h3>
+        <p>Алгоритми — основа.</p>
+      </div>
+      <div class="block-5">
+        <h3>Широкий спектр</h3>
+        <p>Мови програмування...</p>
+      </div>
+    </td>
+  </tr>
+
+  <tr><td class="footer" colspan="3"><p>"Навчайся та твори!"</p></td></tr>
+</table>
+
+<!-- WORK overlay -->
+<div id="work" class="work" aria-hidden="true">
+  <div style="position:relative; width:100%; height:100%;">
+    <div class="controls" id="controlsRoot">
+      <div class="controls-area">
+        <div>
+          <button id="closeWork" class="btn">Close</button>
+        </div>
+        <div id="controlButtons">
+          <button id="startBtn" class="btn">Start</button>
+          <button id="stopBtn" class="btn" style="display:none;">Stop</button>
+          <button id="reloadBtn" class="btn" style="display:none;">Reload</button>
+        </div>
+
+        <div>
+          <strong>Повідомлення (події):</strong>
+          <div class="messages" id="msgs"></div>
+        </div>
+
+        <div style="margin-top:6px;">
+          <strong>Server offset:</strong> <span id="serverOffset">--</span><br>
+          <small>Показано різницю (серверний час − клієнтський) в секундах</small>
+        </div>
+
+      </div>
+
+      <div class="anim-area" id="animAreaWrapper" style="position:relative;">
+        <!-- actual anim rectangle -->
+        <div id="anim" class="anim">
+          <!-- dots will be injected here -->
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+
+
+// Конфіг
+const API_SAVE_IMMEDIATE = 'save_immediate.php';
+const API_SAVE_BULK = 'save_bulk.php';
+const API_GET_RECORDS = 'get_records.php';
+
+// послідовний номер локально (щоб бути впевненим, що є порядкові номери навіть до відповіді сервера)
+let localSeq = Number(localStorage.getItem('localSeq') || '0');
+
+function nextSeq(){
+  localSeq += 1;
+  localStorage.setItem('localSeq', String(localSeq));
+  return localSeq;
+}
+
+/* Логування події - одночасно робимо POST на сервер і накопичуємо в localStorage */
+async function logEvent(text){
+  const seq = nextSeq();
+  const clientTime = new Date().toISOString();
+  const event = { seq, text, clientTime };
+
+  
+  let arr = JSON.parse(localStorage.getItem('anim_events') || '[]');
+  arr.push(Object.assign({}, event, { storedAtLocal: new Date().toISOString() }));
+  localStorage.setItem('anim_events', JSON.stringify(arr));
+
+  
+  try{
+    const resp = await fetch(API_SAVE_IMMEDIATE, {
+      method:'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(event)
+    });
+    const j = await resp.json();
+    // очікуємо серверний час у відповіді
+    if(j.serverTime){
+      const serverTime = j.serverTime;
+      // показати офсет (сервер - клієнт) в секундах
+      const offsetSec = Math.round( (new Date(serverTime) - new Date(clientTime)) / 1000 );
+      document.getElementById('serverOffset').textContent = offsetSec + ' s';
+    }
+    appendMessage(`[${seq}] ${text} — збережено на сервері (id:${j.savedId||'n/a'})`);
+  }catch(err){
+    appendMessage(`[${seq}] ${text} — помилка збереження на сервері: ${err}`);
+  }
+}
+
+function appendMessage(msg){
+  const box = document.getElementById('msgs');
+  const el = document.createElement('div');
+  el.textContent = (new Date()).toLocaleTimeString() + ' — ' + msg;
+  box.prepend(el);
+}
+
+/* UI кнопки для показу/приховання work */
+const work = document.getElementById('work');
+document.getElementById('playBtn').addEventListener('click', () => {
+  work.style.display = 'block';
+  work.setAttribute('aria-hidden','false');
+  logEvent('Play pressed (відкрито work)');
+  // при першому відкритті підрахувати розміри anim
+  layoutAnim();
+});
+document.getElementById('closeWork').addEventListener('click', async () => {
+  // перед закриттям: відправити bulk (second way) на сервер
+  await sendBulkToServer();
+  // потім прочитати записи з сервера і показати їх у блоці 3 під кнопкою play
+  await loadAndShowRecords();
+  // закрити
+  work.style.display = 'none';
+  work.setAttribute('aria-hidden','true');
+  logEvent('Close pressed (закрито work)');
+});
+
+
+async function sendBulkToServer(){
+  const arr = JSON.parse(localStorage.getItem('anim_events')||'[]');
+  if(arr.length === 0){
+    appendMessage('No events to bulk-send');
+    return;
+  }
+  try{
+    const resp = await fetch(API_SAVE_BULK, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ events: arr })
+    });
+    const j = await resp.json();
+    appendMessage('Bulk send — сервер повернув: ' + (j.savedCount || 0) + ' items');
+  }catch(err){
+    appendMessage('Bulk send error: ' + err);
+  }
+}
+
+/* Завантажити записи з сервера і локальні і показати у таблицях під кнопкою play */
+async function loadAndShowRecords(){
+  try{
+    const resp = await fetch(API_GET_RECORDS);
+    const j = await resp.json();
+    const immediate = j.immediate || [];
+    const bulk = j.bulk || [];
+    const local = JSON.parse(localStorage.getItem('anim_events')||'[]');
+
+    const container = document.getElementById('tablesContainer');
+    container.innerHTML = '';
+    const wrapper = document.createElement('div');
+    wrapper.className = 'log-tables';
+
+    wrapper.innerHTML = `
+      <table>
+        <thead><tr><th colspan="3">Immediate (сервер)</th></tr><tr><th>seq</th><th>text</th><th>serverTime</th></tr></thead>
+        <tbody>${immediate.map(r=>`<tr><td>${r.seq}</td><td>${escapeHtml(r.text)}</td><td>${r.serverTime||''}</td></tr>`).join('')}</tbody>
+      </table>
+      <table>
+        <thead><tr><th colspan="3">Bulk (сервер)</th></tr><tr><th>seq</th><th>text</th><th>storedAtLocal</th></tr></thead>
+        <tbody>${bulk.map(r=>`<tr><td>${r.seq}</td><td>${escapeHtml(r.text)}</td><td>${r.storedAtLocal||''}</td></tr>`).join('')}</tbody>
+      </table>
+    `;
+    container.appendChild(wrapper);
+
+    
+    const info = document.createElement('div');
+    info.style.marginTop='6px';
+    info.innerHTML = `<small>Локально накопичено: ${local.length} подій. Сервер immediate: ${immediate.length}. Сервер bulk: ${bulk.length}.</small>`;
+    container.appendChild(info);
+
+  }catch(err){
+    appendMessage('Помилка при зчитуванні записів з сервера: ' + err);
+  }
+}
+
+function escapeHtml(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* ---------- ANIMATION LOGIC ---------- */
+const anim = document.getElementById('anim');
+const animWrapper = document.getElementById('animAreaWrapper');
+
+let animW=0, animH=0; // в пікселях
+function layoutAnim(){
+  const workEl = document.getElementById('work');
+  const workRect = workEl.getBoundingClientRect();
+  
+  animW = Math.max(100, Math.round(workRect.width * 0.8) - 10);
+  animH = Math.max(80, Math.round(workRect.height * 0.8) - 50);
+  anim.style.width = animW + 'px';
+  anim.style.height = animH + 'px';
+  
+}
+
+/* dots */
+let dots = []; // {el, x,y, vx,vy, r, color}
+function placeDotsInitial(){
+  anim.innerHTML = ''; dots=[];
+  const r = 10; // радіус
+  // red — ліворуч: touch left wall (тобто x = r)
+  const redY = r + Math.floor(Math.random() * (animH - 2*r));
+  const red = createDot('red', r, {x: r, y: redY}, {vx: 2.0, vy: 0.6});
+  // green — зверху: touch top wall (y = r)
+  const greenX = r + Math.floor(Math.random() * (animW - 2*r));
+  const green = createDot('green', r, {x: greenX, y: r}, {vx: 0.8, vy: 1.8});
+
+  dots.push(red, green);
+  anim.appendChild(red.el);
+  anim.appendChild(green.el);
+  logEvent(`Dots placed: red at (x=${Math.round(red.x)},y=${Math.round(red.y)}), green at (x=${Math.round(green.x)},y=${Math.round(green.y)})`);
+}
+
+function createDot(color, r, pos, vel){
+  const el = document.createElement('div');
+  el.className = 'dot ' + color;
+  el.style.width = (r*2)+'px';
+  el.style.height = (r*2)+'px';
+  const obj = {
+    el, r,
+    x: pos.x,
+    y: pos.y,
+    vx: vel.vx,
+    vy: vel.vy,
+    color
+  };
+  // set initial pos
+  el.style.left = (obj.x - r) + 'px';
+  el.style.top = (obj.y - r) + 'px';
+  return obj;
+}
+
+let animTimer = null;
+let animRunning = false;
+let stepMs = 16; 
+
+function startAnimation(){
+  if(animRunning) return;
+  animRunning = true;
+  document.getElementById('startBtn').style.display='none';
+  document.getElementById('stopBtn').style.display='inline-block';
+  logEvent('Start pressed (початок руху)');
+  animTimer = setInterval(stepAnimation, stepMs);
+}
+
+function stopAnimation(fromUser){
+  if(!animRunning) return;
+  animRunning = false;
+  clearInterval(animTimer);
+  animTimer = null;
+  document.getElementById('stopBtn').style.display='none';
+  document.getElementById('startBtn').style.display='inline-block';
+  if(fromUser) logEvent('Stop pressed (зупинка руху користувачем)');
+}
+
+function reloadDots(){
+  placeDotsInitial();
+  document.getElementById('reloadBtn').style.display='none';
+  document.getElementById('startBtn').style.display='inline-block';
+  logEvent('Reload pressed (нові стартові позиції)');
+}
+
+function stepAnimation(){
+  // рух dots
+  for(let d of dots){
+    d.x += d.vx;
+    d.y += d.vy;
+    // стіни: якщо торкаються, змінюємо напрямок
+    if(d.x - d.r <= 0){
+      d.x = d.r;
+      d.vx = Math.abs(d.vx);
+      logEvent(`${d.color} торкнувся лівої стіни`);
+    } else if(d.x + d.r >= animW){
+      d.x = animW - d.r;
+      d.vx = -Math.abs(d.vx);
+      logEvent(`${d.color} торкнувся правої стіни`);
+    }
+    if(d.y - d.r <= 0){
+      d.y = d.r;
+      d.vy = Math.abs(d.vy);
+      logEvent(`${d.color} торкнувся верхньої стіни`);
+    } else if(d.y + d.r >= animH){
+      d.y = animH - d.r;
+      d.vy = -Math.abs(d.vy);
+      logEvent(`${d.color} торкнувся нижньої стіни`);
+    }
+    // оновлюємо позиції DOM
+    d.el.style.left = (d.x - d.r) + 'px';
+    d.el.style.top = (d.y - d.r) + 'px';
+    // повідомлення кожен крок для кожного руху (можна багато). Збережемо коротке повідомлення:
+    logEvent(`${d.color} moved to (${Math.round(d.x)},${Math.round(d.y)})`);
+  }
+
+  // Перевірка на зіткнення між кружками
+  if(dots.length >= 2){
+    const a = dots[0], b = dots[1];
+    const dx = a.x - b.x, dy = a.y - b.y;
+    const dist2 = dx*dx + dy*dy;
+    const rsum = a.r + b.r;
+    if(dist2 <= rsum*rsum){
+      // зіткнення — зупинити анімацію
+      stopAnimation(false);
+      // сховати stop, показати reload
+      document.getElementById('stopBtn').style.display='none';
+      document.getElementById('reloadBtn').style.display='inline-block';
+      logEvent('Круги зіткнулись — анімація зупинена');
+    }
+  }
+}
+
+/* Події кнопок */
+document.getElementById('startBtn').addEventListener('click', ()=>{
+  startAnimation();
+});
+document.getElementById('stopBtn').addEventListener('click', ()=>{
+  stopAnimation(true);
+});
+document.getElementById('reloadBtn').addEventListener('click', ()=>{
+  reloadDots();
+});
+
+/* Обробка розмірів вікна — підлаштування anim */
+window.addEventListener('resize', ()=> {
+  if(work.style.display !== 'none'){
+    layoutAnim();
+    // якщо dots є — перегенерувати стартові щоб вони не виходили за межі
+    placeDotsInitial();
+  }
+});
+
+// При першому завантаженні: підготувати локальні ключі
+(function init(){
+  // Просте ініціалізуюче повідомлення
+  appendMessage('Сторінка завантажена');
+ 
+  layoutAnim();
+  // place initial dots inside anim after computing sizes
+  placeDotsInitial();
+})();
+
+
+window.addEventListener('beforeunload', (e)=>{
+ 
+});
+
+</script>
+</body>
+</html>
